@@ -1,0 +1,141 @@
+- content_for :title, "Product: #{@product.name}"
+
+/ ====== Flash messages ======
+- if notice
+  .alert.alert-success role="alert" style="margin-bottom: 1rem;"
+    = notice
+- if alert
+  .alert.alert-danger role="alert" style="margin-bottom: 1rem;"
+    = alert
+
+/ ====== Back to Index ======
+.mb-2.d-flex.justify-content-start.gap-2 style="margin-top: 1rem !important;"
+  = link_to "Back to Products", products_path, class: "btn btn-secondary"
+
+/ ====== Product Header ======
+h4.mb-2 Product: #{@product.name}
+
+/ ====== Prepare datasets & color map (used by cards + chart) ======
+- datasets = price_history_datasets(@product)
+- color_map = {}
+- datasets.each { |ds| color_map[ds[:label].to_s.downcase] = (ds[:borderColor] || ds[:backgroundColor] || "#f8f9fa") }
+
+/ ====== Vendor Cards with Matching Colors and % Change ======
+- vendor_cards = [{ label: "Sysco", key: :sysco }, { label: "Bek", key: :bek }, { label: "Jakes", key: :jakes }, { label: "Gordon", key: :gordon }]
+
+div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0 16px;"
+  - vendor_cards.each do |vendor|
+    - value   = @product.public_send(vendor[:key])
+    - prices  = @product.product_prices.select { |pp| pp.vendor_name&.casecmp?(vendor[:label]) && pp.positive_price? }
+    - sorted  = prices.sort_by(&:updated_at)
+    - first   = sorted.first
+    - last    = sorted.last
+    - start_v = first&.price_value
+    - end_v   = last&.price_value
+    - pct_chg = (start_v && start_v.to_f > 0 && end_v) ? ((end_v.to_f - start_v.to_f) / start_v.to_f * 100.0) : nil
+    - pct_txt = pct_chg ? number_to_percentage(pct_chg, precision: 1) : "—"
+    - trend_up = pct_chg && pct_chg > 0
+    - trend_down = pct_chg && pct_chg < 0
+    - trend_color = trend_up ? "#b00020" : (trend_down ? "#0f5132" : "#6c757d")
+    - start_date_str = first&.updated_at&.strftime("%Y-%m-%d")
+    - bg_color = color_map[vendor[:label].downcase] || "#f8f9fa"
+
+    .card style="border: 2px solid #dee2e6; border-radius: 10px; background: #{bg_color}; padding: 0.75rem 0.9rem; box-shadow: 0 4px 8px rgba(0,0,0,0.08); color: #000;"
+      .card-header style="font-weight:700; margin-bottom:6px; display:flex; align-items:center; justify-content:space-between;"
+        span = vendor[:label]
+        - if value.present?
+          span style="font-size: 11px; opacity: 0.85;" = "ID: #{value}"
+      .card-body
+        - if value.present?
+          - if end_v
+            div
+              b Latest Price:
+              |  #{number_to_currency(end_v)}
+            div style="font-size: 12px; opacity: 0.8;"
+              | Updated: #{last&.updated_at&.strftime("%Y-%m-%d %H:%M:%S")}
+          - else
+            div style="font-size: 13px; opacity:0.85;" No recent price available.
+
+          / === % Change from first to latest (with start date) ===
+          - if pct_chg
+            div style="margin-top:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"
+              span style="font-size: 20px; opacity:0.8;" Price History:
+              span style="font-weight:700; font-size: 20px; color: #{trend_color};"
+                = (trend_up ? "▲ " : (trend_down ? "▼ " : ""))
+                = pct_txt
+              - if start_date_str
+                span style="font-size: 12px; opacity:0.75;" = "(since #{start_date_str})"
+          - else
+            div style="margin-top:6px; font-size: 12px; opacity:0.75;" % change unavailable (needs ≥2 valid prices)
+        - else
+          div style="font-size: 13px; opacity:0.85;" ID not set.
+
+/ ====== Price History Graph (25% larger) ======
+h4.mb-3 Price History by Vendor
+div style="border: 2px solid #dee2e6; border-radius: 8px; background: #f8f9fa; padding: 1rem; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 1rem;"
+  - if @product.product_prices.any?
+    - if datasets.any?
+      .chart-wrap style="max-width: 750px; margin: 0 auto;"
+        canvas id="priceHistoryChart" height="312" width="750"
+
+      javascript:
+        document.addEventListener('DOMContentLoaded', function() {
+          console.log('Datasets:', #{datasets.to_json.html_safe});
+          const ctx = document.getElementById('priceHistoryChart').getContext('2d');
+          try {
+            new Chart(ctx, {
+              type: 'line',
+              data: { datasets: #{datasets.to_json.html_safe} },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { position: 'top' },
+                  title:  { display: true, text: 'Price History by Vendor' }
+                },
+                scales: {
+                  x: {
+                    type: 'time',
+                    time: { unit: 'day', tooltipFormat: 'yyyy-MM-dd HH:mm:ss' },
+                    title: { display: true, text: 'Date' }
+                  },
+                  y: {
+                    title: { display: true, text: 'Price ($)' },
+                    beginAtZero: true
+                  }
+                }
+              }
+            });
+          } catch (error) {
+            console.error('Chart.js initialization failed:', error);
+          }
+        });
+    - else
+      p.text-muted No valid price history data available for plotting.
+  - else
+    p.text-muted No price history available.
+
+/ ====== Recent Prices (Last 24 Hours) ======
+h4.mb-3 Recent Prices (Last 24 Hours)
+- cutoff = 24.hours.ago
+- recent_prices = @product.product_prices.select { |pp| pp.recent?(cutoff) && pp.positive_price? }
+- if recent_prices.any?
+  table.table.table-sm.table-bordered style="border: 2px solid #dee2e6 !important; border-collapse: collapse;"
+    thead
+      tr
+        th style="border: 2px solid #dee2e6 !important;" Vendor
+        th style="border: 2px solid #dee2e6 !important;" Price
+        th style="border: 2px solid #dee2e6 !important;" Updated At
+    tbody
+      - recent_prices.each do |price|
+        tr
+          td style="border: 2px solid #dee2e6 !important;" = price.vendor_name
+          td style="border: 2px solid #dee2e6 !important;" = number_to_currency(price.price_value)
+          td style="border: 2px solid #dee2e6 !important;" = price.updated_at&.strftime("%Y-%m-%d %H:%M:%S") || "—"
+- else
+  p.text-muted No recent prices available.
+
+/ ====== Delete Button ======
+.mb-2.d-flex.justify-content-end.gap-2 style="margin-top: 1rem !important;"
+  = form_with url: product_path(@product), method: :delete, data: { turbo: false, confirm: "Are you sure you want to delete this product?" } do |f|
+    = f.submit "Delete Product", class: "btn btn-danger", style: "padding: 0.25rem 0.5rem; background: #dc3545; color: white; border: none; border-radius: 4px; font-weight: 500; cursor: pointer;"

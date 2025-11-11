@@ -1,0 +1,181 @@
+- content_for :title, "Products"
+
+/ ====== Flash messages ======
+- if notice
+  .alert role="alert" style="margin-bottom: 1rem; background:#e8f5e9; color:#1b5e20; padding:0.75rem 1rem; border-radius:8px; border:1px solid #c8e6c9;"
+    = notice
+- if alert
+  .alert role="alert" style="margin-bottom: 1rem; background:#ffebee; color:#b71c1c; padding:0.75rem 1rem; border-radius:8px; border:1px solid #ffcdd2;"
+    = alert
+
+/ ====== Styles ======
+style
+  |
+    .btn {
+      display:block;
+      width:100%;
+      box-sizing:border-box;
+      padding:0.5rem 0.9rem;
+      border-radius:8px;
+      border:1px solid transparent;
+      font-weight:600;
+      text-decoration:none;
+      cursor:pointer;
+      transition:transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease, color 120ms ease;
+      box-shadow:0 1px 2px rgba(0,0,0,0.06);
+      text-align:center;
+    }
+    .btn:hover { transform:translateY(-1px); box-shadow:0 3px 10px rgba(0,0,0,0.12); }
+    .btn:active { transform:translateY(0); box-shadow:0 1px 4px rgba(0,0,0,0.12); }
+    .btn-sm { padding:0.3rem 0.55rem; font-weight:600; width:auto; display:inline-block; }
+    .mt-2 { margin-top:0.5rem; }
+
+    .btn-green { background:#22c55e; color:#fff; border-color:#16a34a; }
+    .btn-green:hover { background:#16a34a; }
+    .btn-red { background:#ef4444; color:#fff; border-color:#dc2626; }
+    .btn-red:hover { background:#dc2626; }
+    .btn-blue { background:#3b82f6; color:#fff; border-color:#2563eb; }
+    .btn-blue:hover { background:#2563eb; }
+    .btn-cyan { background:#06b6d4; color:#fff; border-color:#0891b2; }
+    .btn-cyan:hover { background:#0891b2; }
+    .btn-outline-blue { background:#ffffff; color:#1d4ed8; border-color:#1d4ed8; }
+    .btn-outline-blue:hover { background:#e0e7ff; }
+    .btn-gray { background:#64748b; color:#fff; border-color:#475569; }
+    .btn-gray:hover { background:#475569; }
+
+    .card { border:2px solid #dee2e6; border-radius:8px; background:#f8f9fa; padding:1rem; box-shadow:0 4px 8px rgba(0,0,0,0.08); width:220px; box-sizing:border-box; }
+
+    .best-price { background:#fff7cc; font-weight:600; outline:2px solid #f0d46a; }
+
+    table.custom { width:100%; border-collapse:collapse; }
+    table.custom th, table.custom td { border:2px solid #dee2e6 !important; padding:0.4rem 0.5rem; vertical-align:middle; }
+    thead th { background:#f3f4f6; }
+
+/ ====== Import Cards ======
+h4.mb-3 Imports
+div style="display:flex;flex-direction:row;gap:1rem;margin-bottom:1rem;text-align:center;flex-wrap:wrap;"
+  = form_with url: import_sysco_csv_products_path, multipart: true, method: :post, data: { turbo: false } do |f|
+    .card
+      h5.mb-3 style="color:#0d6efd;" Sysco CSV
+      = f.file_field :file, accept: ".csv", class: "form-control mb-2", style: "margin-bottom:0.5rem;"
+      = f.submit "Import Sysco", class: "btn btn-blue w-100"
+
+  = form_with url: import_bek_xlsx_products_path, multipart: true, method: :post, data: { turbo: false } do |f|
+    .card
+      h5.mb-3 style="color:#0d6efd;" BEK XLSX
+      = f.file_field :file, accept: ".xlsx", class: "form-control mb-2", style: "margin-bottom:0.5rem;"
+      = f.submit "Import BEK", class: "btn btn-blue w-100"
+
+  = form_with url: import_gordon_xlsx_products_path, multipart: true, method: :post, data: { turbo: false } do |f|
+    .card
+      h5.mb-3 style="color:#0d6efd;" Gordon XLSX
+      = f.file_field :file, accept: ".xlsx", class: "form-control mb-2", style: "margin-bottom:0.5rem;"
+      = f.submit "Import Gordon", class: "btn btn-blue w-100"
+
+  = form_with url: import_jakes_xlsx_products_path, multipart: true, method: :post, data: { turbo: false } do |f|
+    .card
+      h5.mb-3 style="color:#0d6efd;" Jakes XLSX
+      = f.file_field :file, accept: ".xlsx", class: "form-control mb-2", style: "margin-bottom:0.5rem;"
+      = f.submit "Import Jakes", class: "btn btn-blue w-100"
+
+/ ====== Page Break ======
+hr style="border-top:3px solid #dee2e6;margin:2rem 0;"
+
+/ ====== Action Cards ======
+h4.mb-3 Actions
+div style="display:flex;flex-direction:row;gap:1rem;margin-bottom:1rem;text-align:center;flex-wrap:wrap;"
+  .card
+    h5.mb-3 style="color:#16a34a;" New Product
+    = link_to "Create New Product", new_product_path, class: "btn btn-green w-100"
+
+  .card
+    h5.mb-3 style="color:#0d6efd;" Sort Products
+    = link_to "Sort by Best Vendor", products_path(sort: "best_vendor"), class: "btn btn-outline-blue w-100"
+    - if params[:sort] == "best_vendor"
+      = link_to "Clear Sort", products_path, class: "btn btn-gray w-100 mt-2"
+
+  .card
+    h5.mb-3 style="color:#dc2626;" Reset Quantities
+    = link_to "Reset All Quantities",
+              reset_quantities_products_path,
+              class: "btn btn-red w-100",
+              data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to clear ALL quantities?" }
+
+/ ====== Products table with unified bulk/row update ======
+- columns = @columns || %w[position name sysco bek jakes gordon quantity]
+- vendor_cols = %w[sysco bek jakes gordon]
+
+/ Single form wraps the whole table; supports bulk and per-row submits
+= form_with url: update_quantities_products_path, method: :patch, data: { turbo: false }, html: { id: "bulk-form" } do
+  .card style="margin-bottom:1rem;"
+    h5.mb-3 style="color:#16a34a;" Update Everything
+    = submit_tag "Update Everything", name: "bulk", class: "btn btn-green w-100"
+
+  table.custom
+    thead
+      tr
+        - columns.each do |col|
+          - if vendor_cols.include?(col)
+            th = col.titleize
+            th = "#{col.titleize} Price (24h)"
+          - else
+            th = col.titleize
+        th Actions
+
+    tbody
+      - cutoff = 24.hours.ago
+      - @products.each do |product|
+        - all_prices = product.product_prices
+        - recent_positive = all_prices.select { |pp| pp.recent?(cutoff) && pp.positive_price? }
+
+        / Normalize vendor keys to downcase once
+        - latest_by_vendor = recent_positive.group_by { |pp| pp.vendor_name.to_s.downcase }.transform_values { |arr| arr.max_by { |pp| (pp.updated_at || pp.created_at || Time.at(0)) } }
+
+
+        - best_pp = latest_by_vendor.values.compact.min_by { |pp| pp.price_value || BigDecimal("Infinity") }
+        - best_vendor_key = best_pp&.vendor_name.to_s.downcase
+
+        tr
+          - columns.each do |col|
+            - is_vendor_col = vendor_cols.include?(col)
+            - highlight = (is_vendor_col && col == best_vendor_key)
+
+            - if col == "quantity"
+              td class=(highlight ? "best-price" : nil)
+                = number_field_tag "products[#{product.id}][quantity]",
+                                   product.quantity,
+                                   min: 0, step: 1,
+                                   class: "form-control",
+                                   style: "max-width:7rem;"
+
+            - elsif is_vendor_col
+              td class=(highlight ? "best-price" : nil)
+                = text_field_tag "products[#{product.id}][#{col}]",
+                                 product.public_send(col),
+                                 class: "form-control",
+                                 style: "max-width:10rem;"
+            - else
+              - value = (product.public_send(col) rescue product.try(col))
+              td class=(highlight ? "best-price" : nil) = value
+
+            / Extra price cell for vendor columns, using the same downcased key
+            - if is_vendor_col
+              - pp = latest_by_vendor[col]
+              - if pp
+                - price_td_highlight = (col == best_vendor_key)
+                td class=(price_td_highlight ? "best-price" : nil) = number_to_currency(pp.price_value)
+              - else
+                td
+                  em —
+
+          td
+            div style="display:flex;gap:0.5rem;align-items:center;"
+              = button_tag "Update",
+                           type: "submit",
+                           name: "row_id",
+                           value: product.id,
+                           class: "btn btn-blue btn-sm"
+              = link_to "View",
+                        product_path(product),
+                        class: "btn btn-cyan btn-sm"
+

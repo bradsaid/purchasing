@@ -1,0 +1,35 @@
+- content_for :title, "New Product"
+
+div style="max-width: 600px; margin: 2rem auto; padding: 1.5rem; border: 2px solid #dee2e6; border-radius: 8px; background: #f8f9fa; box-shadow: 0 4px 8px rgba(0,0,0,0.1);"
+  / ====== Flash messages ======
+  - if notice
+    div style="background: #d4edda; color: #155724; padding: 1rem; border: 1px solid #c3e6cb; border-radius: 4px; margin-bottom: 1.5rem;" role="alert"
+      = notice
+  - if alert
+    div style="background: #f8d7da; color: #721c24; padding: 1rem; border: 1px solid #f5c6cb; border-radius: 4px; margin-bottom: 1.5rem;" role="alert"
+      = alert
+
+  h4 style="color: #343a40; margin-bottom: 1.5rem; font-weight: 600;" New Product
+
+  = form_with model: @product, url: products_path, method: :post, local: true, data: { turbo: false } do |f|
+    .mb-3
+      = f.label :name, "Product Name", style: "display: block; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;"
+      = f.text_field :name, class: "form-control", required: true, style: "width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem;"
+    .mb-3
+      = f.label :sysco, "Sysco ID", style: "display: block; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;"
+      = f.text_field :sysco, class: "form-control", style: "width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem;"
+    .mb-3
+      = f.label :bek, "BEK ID", style: "display: block; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;"
+      = f.text_field :bek, class: "form-control", style: "width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem;"
+    .mb-3
+      = f.label :jakes, "Jakes ID", style: "display: block; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;"
+      = f.text_field :jakes, class: "form-control", style: "width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem;"
+    .mb-3
+      = f.label :gordon, "Gordon ID", style: "display: block; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;"
+      = f.text_field :gordon, class: "form-control", style: "width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem;"
+    .mb-3
+      = f.label :position, "Position", style: "display: block; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;"
+      = f.number_field :position, min: 0, step: 1, class: "form-control", style: "width: 100%; padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem;"
+    div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;"
+      = f.submit "Create Product", class: "btn btn-primary", style: "padding: 0.5rem 1rem; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; transition: background 0.2s;"
+      = link_to "Cancel", products_path, class: "btn btn-secondary", style: "padding: 0.5rem 1rem; background: #6c757d; color: white; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; transition: background 0.2s;"
